@@ -1,6 +1,7 @@
 <?php
 
 namespace App\Filament\Forms\Components\Traits;
+
 use Filament\Support\Concerns\CanBeCopied;
 
 trait Copyable

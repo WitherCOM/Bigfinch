@@ -2,9 +2,8 @@
 
 namespace App\Filament\Resources\Filters\Pages;
 
-use Filament\Actions\DeleteAction;
 use App\Filament\Resources\Filters\FilterResource;
-use Filament\Actions;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditFilter extends EditRecord

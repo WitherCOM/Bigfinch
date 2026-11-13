@@ -11,7 +11,7 @@ use Illuminate\Database\Eloquent\Builder;
 
 class JobsTable extends TableWidget
 {
-    protected int | string | array $columnSpan = 'full';
+    protected int|string|array $columnSpan = 'full';
 
     public function table(Table $table): Table
     {
@@ -43,7 +43,7 @@ class JobsTable extends TableWidget
                     ->sortable(),
             ])
             ->recordActions([
-                DeleteAction::make()
+                DeleteAction::make(),
             ]);
     }
 }

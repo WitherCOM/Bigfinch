@@ -1,0 +1,168 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Category;
+use App\Models\Currency;
+use App\Models\Transaction;
+use App\Models\User;
+use Database\Seeders\CurrencySeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Str;
+use Spatie\Permission\Models\Permission;
+use Tests\TestCase;
+
+class PwaTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private function userWithCreatePermission(): User
+    {
+        $user = User::factory()->create();
+        $user->givePermissionTo(Permission::findOrCreate('Create:Transaction', 'web'));
+
+        return $user;
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function payload(array $overrides = []): array
+    {
+        return array_merge([
+            'common_id' => (string) Str::uuid(),
+            'description' => 'Coffee',
+            'value' => '3.50',
+            'currency_id' => Currency::first()->id,
+            'direction' => 'expense',
+            'date' => '2026-11-13T08:30:00.000Z',
+            'category_id' => null,
+            'merchant' => 'Cafe',
+            'tags' => ['food', 'morning'],
+        ], $overrides);
+    }
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+        (new CurrencySeeder)->run();
+    }
+
+    public function test_manifest_is_public_and_starts_at_the_standalone_page(): void
+    {
+        $response = $this->get(route('pwa.manifest'))
+            ->assertSuccessful()
+            ->assertHeader('Content-Type', 'application/manifest+json')
+            ->assertJsonPath('display', 'standalone')
+            ->assertJsonPath('start_url', '/quick-add')
+            ->assertJsonCount(2, 'icons');
+
+        foreach ($response->json('icons') as $icon) {
+            $this->assertFileExists(public_path(ltrim(parse_url($icon['src'], PHP_URL_PATH), '/')));
+        }
+    }
+
+    public function test_service_worker_and_assets_exist_and_cache_the_page(): void
+    {
+        $this->assertFileExists(public_path('offline.html'));
+        $this->assertFileExists(public_path('js/quick-add.js'));
+        $this->assertStringContainsString("'/quick-add'", file_get_contents(public_path('sw.js')));
+    }
+
+    public function test_guest_is_redirected_to_login(): void
+    {
+        $this->get(route('quick-add'))->assertRedirect(route('filament.app.auth.login'));
+    }
+
+    public function test_user_without_permission_cannot_open_the_page(): void
+    {
+        $this->actingAs(User::factory()->create())
+            ->get(route('quick-add'))
+            ->assertForbidden();
+    }
+
+    public function test_page_is_standalone_and_lists_currencies_and_own_categories(): void
+    {
+        $user = $this->userWithCreatePermission();
+        $own = Category::factory()->create(['user_id' => $user->id, 'name' => 'Own category']);
+        $foreign = Category::factory()->create(['user_id' => User::factory()->create()->id, 'name' => 'Foreign category']);
+
+        $this->actingAs($user)
+            ->get(route('quick-add'))
+            ->assertSuccessful()
+            ->assertSee(route('pwa.manifest'), false)
+            ->assertSee('js/quick-add.js', false)
+            ->assertSee(Currency::first()->iso_code)
+            ->assertSee($own->name)
+            ->assertDontSee($foreign->name)
+            ->assertDontSee('fi-sidebar', false)
+            ->assertDontSee('livewire', false);
+    }
+
+    public function test_transaction_can_be_stored(): void
+    {
+        $user = $this->userWithCreatePermission();
+        $payload = $this->payload();
+
+        $this->actingAs($user)
+            ->postJson(route('quick-add.store'), $payload)
+            ->assertCreated();
+
+        $transaction = Transaction::where('common_id', $payload['common_id'])->first();
+        $this->assertNotNull($transaction);
+        $this->assertSame($user->id, $transaction->user_id);
+        $this->assertSame('Coffee', $transaction->description);
+        $this->assertSame(['food', 'morning'], $transaction->tags);
+    }
+
+    public function test_retrying_the_same_queued_transaction_does_not_duplicate_it(): void
+    {
+        $user = $this->userWithCreatePermission();
+        $payload = $this->payload();
+
+        $this->actingAs($user)->postJson(route('quick-add.store'), $payload)->assertCreated();
+        $this->actingAs($user)->postJson(route('quick-add.store'), $payload)->assertOk();
+
+        $this->assertSame(1, Transaction::where('common_id', $payload['common_id'])->count());
+    }
+
+    public function test_invalid_data_is_rejected(): void
+    {
+        $user = $this->userWithCreatePermission();
+        $foreignCategory = Category::factory()->create(['user_id' => User::factory()->create()->id]);
+
+        $this->actingAs($user)
+            ->postJson(route('quick-add.store'), $this->payload([
+                'description' => '',
+                'value' => -5,
+                'direction' => 'nonsense',
+                'currency_id' => (string) Str::uuid(),
+                'category_id' => $foreignCategory->id,
+            ]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['description', 'value', 'direction', 'currency_id', 'category_id']);
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_store_requires_authentication_and_permission(): void
+    {
+        $this->postJson(route('quick-add.store'), $this->payload())->assertUnauthorized();
+
+        $this->actingAs(User::factory()->create())
+            ->postJson(route('quick-add.store'), $this->payload())
+            ->assertForbidden();
+
+        $this->assertDatabaseCount('transactions', 0);
+    }
+
+    public function test_token_endpoint_returns_a_csrf_token_for_authorised_users_only(): void
+    {
+        $this->getJson(route('quick-add.token'))->assertUnauthorized();
+
+        $this->actingAs($this->userWithCreatePermission())
+            ->getJson(route('quick-add.token'))
+            ->assertSuccessful()
+            ->assertJsonStructure(['token']);
+    }
+}

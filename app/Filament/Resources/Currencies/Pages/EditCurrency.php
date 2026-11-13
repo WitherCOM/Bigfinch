@@ -2,13 +2,9 @@
 
 namespace App\Filament\Resources\Currencies\Pages;
 
-use Filament\Actions\DeleteAction;
-use App\Filament\Resources\Currencies\Widgets\CurrencyRateChart;
 use App\Filament\Resources\Currencies\CurrencyResource;
-use App\Models\Currency;
-use Filament\Actions;
-use Filament\Forms\Components\DatePicker;
-use Filament\Forms\Components\DateTimePicker;
+use App\Filament\Resources\Currencies\Widgets\CurrencyRateChart;
+use Filament\Actions\DeleteAction;
 use Filament\Resources\Pages\EditRecord;
 
 class EditCurrency extends EditRecord
@@ -25,7 +21,7 @@ class EditCurrency extends EditRecord
     protected function getFooterWidgets(): array
     {
         return [
-            CurrencyRateChart::class
+            CurrencyRateChart::class,
         ];
     }
 }

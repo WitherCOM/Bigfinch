@@ -2,40 +2,34 @@
 
 namespace App\Filament\Resources\Currencies;
 
-use App\Enums\NavGroup;
-use Filament\Schemas\Schema;
-use Filament\Forms\Components\Select;
-use Filament\Forms\Components\TextInput;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Actions\EditAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\Currencies\RelationManagers\RatesRelationManager;
-use App\Filament\Resources\Currencies\Pages\ListCurrencies;
-use App\Filament\Resources\Currencies\Pages\CreateCurrency;
-use App\Filament\Resources\Currencies\Pages\ViewCurrency;
-use App\Filament\Resources\Currencies\Pages\EditCurrency;
 use App\Enums\CurrencyPosition;
-use App\Filament\Resources\CurrencyResource\Pages;
-use App\Filament\Resources\CurrencyResource\RelationManagers;
+use App\Enums\NavGroup;
+use App\Filament\Resources\Currencies\Pages\CreateCurrency;
+use App\Filament\Resources\Currencies\Pages\EditCurrency;
+use App\Filament\Resources\Currencies\Pages\ListCurrencies;
+use App\Filament\Resources\Currencies\Pages\ViewCurrency;
+use App\Filament\Resources\Currencies\RelationManagers\RatesRelationManager;
 use App\Models\Currency;
 use App\Rules\CurrencyCodeRule;
-use Filament\Forms;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteAction;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Infolists\Components\TextEntry;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\SoftDeletingScope;
 
 class CurrencyResource extends Resource
 {
     protected static ?string $model = Currency::class;
 
-    protected static string | \UnitEnum | null $navigationGroup = NavGroup::ADMIN;
+    protected static string|\UnitEnum|null $navigationGroup = NavGroup::ADMIN;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-currency-dollar';
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-currency-dollar';
 
     public static function form(Schema $schema): Schema
     {
@@ -48,8 +42,8 @@ class CurrencyResource extends Resource
                 TextInput::make('symbol')
                     ->required(),
                 TextInput::make('iso_code')
-                    ->rule(new CurrencyCodeRule())
-                    ->required()
+                    ->rule(new CurrencyCodeRule)
+                    ->required(),
             ]);
     }
 
@@ -57,7 +51,7 @@ class CurrencyResource extends Resource
     {
         return $schema->components([
             TextEntry::make('name'),
-            TextEntry::make('iso_code')
+            TextEntry::make('iso_code'),
         ]);
     }
 
@@ -66,14 +60,14 @@ class CurrencyResource extends Resource
         return $table
             ->columns([
                 TextColumn::make('name'),
-                TextColumn::make('rate')
+                TextColumn::make('rate'),
             ])
             ->filters([
                 //
             ])
             ->recordActions([
                 EditAction::make(),
-                DeleteAction::make()
+                DeleteAction::make(),
             ])
             ->toolbarActions([
                 BulkActionGroup::make([
@@ -85,7 +79,7 @@ class CurrencyResource extends Resource
     public static function getRelations(): array
     {
         return [
-            RatesRelationManager::make()
+            RatesRelationManager::make(),
         ];
     }
 

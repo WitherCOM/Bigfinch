@@ -14,11 +14,10 @@ class LastFlagEngineAction extends Action
         parent::setUp();
         $this->icon('');
         $this->action(function () {
-            $records = Auth::user()->transactions()->where('date','>=', Carbon::now()->subDays(config('app.retro_days')))->get();
+            $records = Auth::user()->transactions()->where('date', '>=', Carbon::now()->subDays(config('app.retro_days')))->get();
             $records = FlagEngine::run($records);
             foreach ($records as $record) {
-                if ($record->isDirty())
-                {
+                if ($record->isDirty()) {
                     $record->save();
                 }
             }

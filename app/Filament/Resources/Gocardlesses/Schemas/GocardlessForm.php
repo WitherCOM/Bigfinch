@@ -2,7 +2,6 @@
 
 namespace App\Filament\Resources\Gocardlesses\Schemas;
 
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Schema;
 
@@ -19,7 +18,7 @@ class GocardlessForm
                 TextInput::make('max_connections')
                     ->required()
                     ->integer()
-                    ->default(50)
+                    ->default(50),
             ]);
     }
 }

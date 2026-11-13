@@ -4,16 +4,9 @@ namespace App\Filament\Resources\Gocardlesses\RelationManagers;
 
 use Filament\Actions\AssociateAction;
 use Filament\Actions\BulkActionGroup;
-use Filament\Actions\CreateAction;
-use Filament\Actions\DeleteAction;
-use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\DissociateAction;
 use Filament\Actions\DissociateBulkAction;
-use Filament\Actions\EditAction;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\Toggle;
 use Filament\Resources\RelationManagers\RelationManager;
 use Filament\Schemas\Schema;
@@ -64,7 +57,7 @@ class IntegrationsRelationManager extends RelationManager
                     ->dateTime()
                     ->sortable(),
                 IconColumn::make('can_auto_sync')
-                    ->boolean()
+                    ->boolean(),
             ])
             ->filters([
                 //

@@ -4,7 +4,6 @@ namespace App\Filament\Forms\Components;
 
 use App\Models\Transaction;
 use Filament\Forms\Components\TagsInput;
-use Filament\Forms\Components\TextInput;
 use Illuminate\Support\Facades\Auth;
 
 class ContextTagsInput extends TagsInput

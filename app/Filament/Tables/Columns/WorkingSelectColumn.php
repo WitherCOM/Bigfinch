@@ -3,7 +3,6 @@
 namespace App\Filament\Tables\Columns;
 
 use BackedEnum;
-use Filament\Tables\Columns\Column;
 use Filament\Tables\Columns\SelectColumn;
 use Illuminate\Validation\Rule;
 

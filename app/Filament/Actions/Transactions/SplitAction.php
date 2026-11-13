@@ -2,12 +2,11 @@
 
 namespace App\Filament\Actions\Transactions;
 
-use Filament\Actions\Action;
 use App\Models\Transaction;
+use Filament\Actions\Action;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\TextInput;
 use Filament\Support\Icons\Heroicon;
-use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Str;
 
 class SplitAction extends Action
@@ -20,7 +19,7 @@ class SplitAction extends Action
             TextInput::make('value')
                 ->required()
                 ->minValue(0)
-                ->maxValue(fn(Transaction $record) => $record->value)
+                ->maxValue(fn (Transaction $record) => $record->value)
                 ->numeric(),
             TextInput::make('description')
                 ->afterStateHydrated(function (TextInput $component, Transaction $transaction) {
@@ -33,7 +32,7 @@ class SplitAction extends Action
                 })
                 ->preload()
                 ->relationship('category', 'name')
-                ->searchable()
+                ->searchable(),
         ]);
         $this->action(function (Transaction $record, array $data) {
             $mergeId = $record->merge_id;

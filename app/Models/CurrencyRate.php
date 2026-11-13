@@ -10,7 +10,7 @@ class CurrencyRate extends Model
     use HasUuids;
 
     protected $fillable = [
-        'rate_to_huf'
+        'rate_to_huf',
     ];
 
     public function currency()

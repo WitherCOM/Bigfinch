@@ -25,7 +25,7 @@ class PrettyJsonEntry extends ViewEntry
             return $state->toJson();
         }
 
-        if (is_array($state) || $state instanceof StdClass) {
+        if (is_array($state) || $state instanceof stdClass) {
             return json_encode($state);
         }
 

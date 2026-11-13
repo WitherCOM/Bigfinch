@@ -2,9 +2,9 @@
 
 namespace App\Filament\Actions\Transactions;
 
-use Filament\Actions\BulkAction;
 use App\Engine\FlagEngine;
 use App\Engine\OpenBankingEngine;
+use Filament\Actions\BulkAction;
 use Filament\Forms\Components\Toggle;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Support\Facades\Auth;
@@ -21,13 +21,12 @@ class RunEngineBulkAction extends BulkAction
                 ->default(false),
             Toggle::make('flag_engine')
                 ->label('Flag engine')
-                ->default(false)
+                ->default(false),
         ]);
         $this->action(function (Collection $records, array $data) {
             if ($data['update_merchant']) {
                 foreach ($records as $record) {
-                    if (!is_null($record->open_banking_transaction))
-                    {
+                    if (! is_null($record->open_banking_transaction)) {
                         $bankingData = OpenBankingEngine::parse($record->open_banking_transaction, Auth::user());
                         $record->merchant = $bankingData['merchant'];
                     }
@@ -37,8 +36,7 @@ class RunEngineBulkAction extends BulkAction
                 $records = FlagEngine::run($records);
             }
             foreach ($records as $record) {
-                if ($record->isDirty())
-                {
+                if ($record->isDirty()) {
                     $record->save();
                 }
             }

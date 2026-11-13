@@ -33,10 +33,11 @@ class AutoTag extends Model
         return $this->belongsTo(User::class);
     }
 
-    public function scopeActive(Builder $query): void {
+    public function scopeActive(Builder $query): void
+    {
         $now = Carbon::now();
         $query
-            ->where('from','<=', $now)
-            ->where('to','>=', $now);
+            ->where('from', '<=', $now)
+            ->where('to', '>=', $now);
     }
 }
