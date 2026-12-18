@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Gocardlesses\Pages;
 
 use App\Filament\Resources\Gocardlesses\GocardlessResource;
-use App\Filament\Resources\Gocardlesses\Widgets\AgreementsTable;
 use Filament\Actions\EditAction;
 use Filament\Resources\Pages\ViewRecord;
 

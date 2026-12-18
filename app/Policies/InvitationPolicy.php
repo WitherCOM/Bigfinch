@@ -2,10 +2,8 @@
 
 namespace App\Policies;
 
-use App\Models\Integration;
 use App\Models\Invitation;
 use App\Models\User;
-use Illuminate\Auth\Access\Response;
 
 class InvitationPolicy
 {
@@ -36,7 +34,7 @@ class InvitationPolicy
     /**
      * Determine whether the user can update the model.
      */
-    public function update(User $user,  Invitation $invitation): bool
+    public function update(User $user, Invitation $invitation): bool
     {
         return false;
     }
@@ -44,7 +42,7 @@ class InvitationPolicy
     /**
      * Determine whether the user can delete the model.
      */
-    public function delete(User $user,  Invitation $invitation): bool
+    public function delete(User $user, Invitation $invitation): bool
     {
         return $invitation->user_id === $user->id;
     }

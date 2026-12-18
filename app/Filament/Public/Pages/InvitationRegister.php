@@ -10,17 +10,20 @@ use Filament\Forms\Contracts\HasForms;
 use Filament\Pages\Page;
 use Filament\Schemas\Schema;
 use Illuminate\Support\Facades\Hash;
-use Illuminate\Validation\ValidationException;
 use Symfony\Component\HttpKernel\Exception\NotFoundHttpException;
-use function Laravel\Prompts\table;
 
 class InvitationRegister extends Page implements HasForms
 {
     use InteractsWithForms;
+
     protected string $view = 'filament.pages.invitation-register';
+
     protected static ?string $slug = 'register/{token}';
+
     public ?array $data = [];
+
     public ?Invitation $invitation = null;
+
     protected static bool $shouldRegisterNavigation = false;
 
     public static function isAuthorized(): bool
@@ -32,7 +35,7 @@ class InvitationRegister extends Page implements HasForms
     {
         $this->invitation = Invitation::where('token', $token)
             ->where('valid_until', '>', now())
-            ->firstOr(fn () => throw new NotFoundHttpException());
+            ->firstOr(fn () => throw new NotFoundHttpException);
         $this->form->fill([
             'email' => $this->invitation->email,
         ]);
@@ -46,19 +49,19 @@ class InvitationRegister extends Page implements HasForms
                     ->required()
                     ->maxLength(255),
 
-               TextInput::make('email')
+                TextInput::make('email')
                     ->email()
                     ->required()
                     ->unique(table: 'users', column: 'email', ignoreRecord: false)
                     ->disabled(), // lock to invite email
 
-               TextInput::make('password')
+                TextInput::make('password')
                     ->password()
                     ->required()
                     ->minLength(8)
                     ->confirmed(),
 
-               TextInput::make('password_confirmation')
+                TextInput::make('password_confirmation')
                     ->password()
                     ->required(),
             ])

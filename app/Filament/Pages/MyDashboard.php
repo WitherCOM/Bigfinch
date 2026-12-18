@@ -10,7 +10,7 @@ class MyDashboard extends Dashboard
     public function getWidgets(): array
     {
         return [
-            CompleteTransactions::class
+            CompleteTransactions::class,
         ];
     }
 }

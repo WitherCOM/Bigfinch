@@ -12,7 +12,8 @@ class PrettyJsonField extends Field
 {
     use Copyable;
 
-    protected bool | Closure $isDisabled = true;
+    protected bool|Closure $isDisabled = true;
+
     protected string $view = 'filament.forms.components.pretty-json-field';
 
     protected Closure|bool|null $isDehydrated = false;

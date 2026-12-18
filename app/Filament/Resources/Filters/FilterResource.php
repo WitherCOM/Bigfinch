@@ -2,38 +2,35 @@
 
 namespace App\Filament\Resources\Filters;
 
+use App\Enums\FilterAction;
 use App\Enums\NavGroup;
-use Filament\Schemas\Schema;
-use Filament\Forms\Components\TextInput;
-use Filament\Schemas\Components\Section;
-use Filament\Forms\Components\DateTimePicker;
-use Filament\Forms\Components\Select;
-use App\Enums\Flag;
-use Filament\Schemas\Components\Utilities\Get;
-use Filament\Tables\Columns\TextColumn;
-use Filament\Actions\EditAction;
-use Filament\Actions\BulkActionGroup;
-use Filament\Actions\DeleteBulkAction;
-use App\Filament\Resources\Filters\Pages\ListFilters;
 use App\Filament\Resources\Filters\Pages\CreateFilter;
 use App\Filament\Resources\Filters\Pages\EditFilter;
-use App\Enums\FilterAction;
-use App\Filament\Resources\FilterResource\Pages;
+use App\Filament\Resources\Filters\Pages\ListFilters;
 use App\Models\Category;
 use App\Models\Currency;
 use App\Models\Filter;
-use Filament\Forms;
+use Filament\Actions\BulkActionGroup;
+use Filament\Actions\DeleteBulkAction;
+use Filament\Actions\EditAction;
+use Filament\Forms\Components\DateTimePicker;
+use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TextInput;
 use Filament\Resources\Resource;
-use Filament\Tables;
+use Filament\Schemas\Components\Section;
+use Filament\Schemas\Components\Utilities\Get;
+use Filament\Schemas\Schema;
+use Filament\Tables\Columns\TextColumn;
 use Filament\Tables\Table;
 use UnitEnum;
 
 class FilterResource extends Resource
 {
     protected static ?string $model = Filter::class;
-    protected static string | UnitEnum | null $navigationGroup = NavGroup::TRANSACTIONS;
 
-    protected static string | \BackedEnum | null $navigationIcon = 'heroicon-o-rectangle-stack';
+    protected static string|UnitEnum|null $navigationGroup = NavGroup::TRANSACTIONS;
+
+    protected static string|\BackedEnum|null $navigationIcon = 'heroicon-o-rectangle-stack';
 
     public static function form(Schema $schema): Schema
     {
@@ -43,7 +40,7 @@ class FilterResource extends Resource
                 Section::make('date_range')
                     ->schema([
                         DateTimePicker::make('from'),
-                        DateTimePicker::make('to')
+                        DateTimePicker::make('to'),
                     ]),
                 Section::make('value_range')
                     ->schema([
@@ -52,7 +49,7 @@ class FilterResource extends Resource
                         TextInput::make('max_value')
                             ->numeric(),
                         Select::make('currency_id')
-                            ->options(Currency::all()->mapWithKeys(fn(Currency $currency) => [$currency->id => $currency->iso_code]))
+                            ->options(Currency::all()->mapWithKeys(fn (Currency $currency) => [$currency->id => $currency->iso_code]))
                             ->searchable(),
                     ]),
                 TextInput::make('description'),
@@ -65,11 +62,11 @@ class FilterResource extends Resource
                             ->options(FilterAction::class)
                             ->enum(FilterAction::class),
                         Select::make('action_parameters.category_id')
-                            ->visible(fn(Get $get) => $get('action') === FilterAction::CATEGORIZE->value)
-                            ->required(fn(Get $get) => $get('action') === FilterAction::CATEGORIZE->value)
-                            ->options(Currency::all()->mapWithKeys(fn(Category $category) => [$category->id => $category->name]))
+                            ->visible(fn (Get $get) => $get('action') === FilterAction::CATEGORIZE->value)
+                            ->required(fn (Get $get) => $get('action') === FilterAction::CATEGORIZE->value)
+                            ->options(Currency::all()->mapWithKeys(fn (Category $category) => [$category->id => $category->name]))
                             ->searchable(),
-                    ])
+                    ]),
             ]);
     }
 
@@ -79,7 +76,7 @@ class FilterResource extends Resource
             ->columns([
                 TextColumn::make('name'),
                 TextColumn::make('filter_highlight'),
-                TextColumn::make('action')
+                TextColumn::make('action'),
             ])
             ->filters([
                 //

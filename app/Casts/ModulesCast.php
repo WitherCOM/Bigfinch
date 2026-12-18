@@ -21,6 +21,7 @@ class ModulesCast implements CastsAttributes
             $module = $reflectionClass->newInstance();
             $modules->push($module);
         }
+
         return $modules;
     }
 
@@ -35,6 +36,7 @@ class ModulesCast implements CastsAttributes
         foreach ($value as $module) {
             $modules[] = get_class($module);
         }
+
         return json_encode($modules);
     }
 }

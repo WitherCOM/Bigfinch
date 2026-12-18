@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\Invitations;
 
 use App\Filament\Resources\Invitations\Pages\CreateInvitation;
-use App\Filament\Resources\Invitations\Pages\EditInvitation;
 use App\Filament\Resources\Invitations\Pages\ListInvitations;
 use App\Filament\Resources\Invitations\Schemas\InvitationForm;
 use App\Filament\Resources\Invitations\Tables\InvitationsTable;

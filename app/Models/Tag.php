@@ -24,6 +24,7 @@ class Tag extends Model
             ->where('direction', Direction::EXPENSE->value)
             ->select(['user_id', 'currency_id', 'value', 'tags', 'date'])
             ->get();
+
         return $transactions
             ->flatMap(fn (Transaction $transaction) => collect($transaction->tags)->map(fn ($tag) => ['tag' => $tag, 'transaction' => $transaction]))
             ->groupBy('tag')

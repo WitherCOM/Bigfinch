@@ -4,11 +4,9 @@ namespace App\Filament\Resources\AutoTags\Pages;
 
 use App\Filament\Resources\AutoTags\AutoTagResource;
 use App\Models\AutoTag;
-use Filament\Actions;
 use Filament\Resources\Pages\CreateRecord;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Support\Facades\Auth;
-use Illuminate\Support\Str;
 
 class CreateAutoTag extends CreateRecord
 {

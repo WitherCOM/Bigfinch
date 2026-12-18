@@ -2,9 +2,8 @@
 
 namespace App\Filament\Resources\Filters\Pages;
 
-use Filament\Actions\CreateAction;
 use App\Filament\Resources\Filters\FilterResource;
-use Filament\Actions;
+use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 
 class ListFilters extends ListRecords

@@ -14,7 +14,7 @@ class RequisitionsTable extends TableWidget
 {
     public ?Model $record = null;
 
-    protected int | string | array $columnSpan = 2;
+    protected int|string|array $columnSpan = 2;
 
     public function table(Table $table): Table
     {
@@ -67,6 +67,7 @@ class RequisitionsTable extends TableWidget
     {
         /** @var GocardlessToken $token */
         $token = $this->record;
+
         return $token->listRequisitions();
     }
 }

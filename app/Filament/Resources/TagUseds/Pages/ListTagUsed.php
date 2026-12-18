@@ -3,7 +3,6 @@
 namespace App\Filament\Resources\TagUseds\Pages;
 
 use App\Filament\Resources\TagUseds\TagUsedResource;
-use Filament\Actions;
 use Filament\Resources\Pages\ListRecords;
 
 class ListTagUsed extends ListRecords
