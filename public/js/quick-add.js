@@ -1,7 +1,7 @@
 (() => {
     const config = window.quickAdd;
-    const DB_NAME = 'bigfinch-quick-add';
-    const STORE = 'queue';
+    const queue = window.QuickAddQueue;
+    const SYNC_TAG = 'quick-add-sync';
 
     const form = document.getElementById('transaction-form');
     const messageEl = document.getElementById('message');
@@ -13,27 +13,7 @@
 
     let syncing = false;
 
-    const openDb = () => new Promise((resolve, reject) => {
-        const request = indexedDB.open(DB_NAME, 1);
-        request.onupgradeneeded = () => request.result.createObjectStore(STORE, { keyPath: 'common_id' });
-        request.onsuccess = () => resolve(request.result);
-        request.onerror = () => reject(request.error);
-    });
-
-    const withStore = async (mode, callback) => {
-        const db = await openDb();
-
-        return new Promise((resolve, reject) => {
-            const transaction = db.transaction(STORE, mode);
-            const result = callback(transaction.objectStore(STORE));
-            transaction.oncomplete = () => resolve(result.result);
-            transaction.onerror = () => reject(transaction.error);
-        });
-    };
-
-    const allItems = async () => (await withStore('readonly', (store) => store.getAll())).sort((a, b) => a.created_at - b.created_at);
-    const putItem = (item) => withStore('readwrite', (store) => store.put(item));
-    const deleteItem = (id) => withStore('readwrite', (store) => store.delete(id));
+    const { allItems, putItem, deleteItem } = queue;
 
     const setMessage = (text, isError = false) => {
         messageEl.textContent = text;
@@ -95,20 +75,6 @@
         queueCountEl.textContent = items.length ? `(${items.length})` : '';
     };
 
-    const fetchToken = async () => {
-        const response = await fetch(config.tokenUrl, {
-            credentials: 'same-origin',
-            headers: { Accept: 'application/json' },
-            redirect: 'manual',
-        });
-
-        if (response.type === 'opaqueredirect' || response.status === 401 || response.status === 403) {
-            return null;
-        }
-
-        return (await response.json()).token;
-    };
-
     const loginRequired = () => {
         const link = document.createElement('a');
         link.href = config.loginUrl;
@@ -122,54 +88,36 @@
             return;
         }
 
-        const pending = (await allItems()).filter((item) => !item.error);
-
-        if (pending.length === 0) {
-            return;
-        }
-
         syncing = true;
 
         try {
-            const token = await fetchToken();
+            const status = await queue.sync(config);
 
-            if (!token) {
+            if (status === 'login') {
                 loginRequired();
-
-                return;
+            } else if (status === 'failed') {
+                setMessage(config.text.syncFailed, true);
             }
-
-            for (const item of pending) {
-                const response = await fetch(config.storeUrl, {
-                    method: 'POST',
-                    credentials: 'same-origin',
-                    headers: {
-                        'Content-Type': 'application/json',
-                        Accept: 'application/json',
-                        'X-CSRF-TOKEN': token,
-                    },
-                    body: JSON.stringify(item.payload),
-                });
-
-                if (response.ok) {
-                    await deleteItem(item.common_id);
-                } else if (response.status === 422) {
-                    const body = await response.json();
-                    item.error = Object.values(body.errors || {}).flat().join(' ') || body.message;
-                    await putItem(item);
-                } else if (response.status === 401 || response.status === 419) {
-                    loginRequired();
-                    break;
-                } else {
-                    setMessage(config.text.syncFailed, true);
-                    break;
-                }
-            }
-        } catch (error) {
-            setMessage(config.text.syncFailed, true);
         } finally {
             syncing = false;
             renderQueue();
+        }
+    };
+
+    /** Ask the browser to upload the queue even if the page is closed or the connection drops mid-way. */
+    const registerBackgroundSync = async () => {
+        if (!('serviceWorker' in navigator)) {
+            return;
+        }
+
+        try {
+            const registration = await navigator.serviceWorker.ready;
+
+            if ('sync' in registration) {
+                await registration.sync.register(SYNC_TAG);
+            }
+        } catch (error) {
+            // Background Sync is unsupported or blocked; the online/interval triggers still sync while the page is open.
         }
     };
 
@@ -193,12 +141,14 @@
         setMessage(navigator.onLine ? config.text.saved : config.text.savedOffline);
         resetForm();
         await renderQueue();
+        registerBackgroundSync();
         sync();
     });
 
     syncNowButton.addEventListener('click', async () => {
         const items = await allItems();
         await Promise.all(items.filter((item) => item.error).map((item) => putItem({ ...item, error: null })));
+        registerBackgroundSync();
         sync();
     });
 
@@ -223,6 +173,12 @@
     };
 
     if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', (event) => {
+            if (event.data && event.data.type === 'quick-add-synced') {
+                renderQueue();
+            }
+        });
+
         navigator.serviceWorker.register(config.serviceWorkerUrl, { scope: '/' })
             .then(() => navigator.serviceWorker.ready)
             .then(cachePage)

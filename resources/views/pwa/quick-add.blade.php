@@ -125,7 +125,7 @@
         pageUrl: @json(route('quick-add', absolute: false)),
         loginUrl: @json(route('filament.app.auth.login')),
         serviceWorkerUrl: @json(asset('sw.js')),
-        cacheName: 'bigfinch-pwa-v2',
+        cacheName: 'bigfinch-pwa-v3',
         text: {
             saved: @json(__('Saved. It will sync automatically.')),
             savedOffline: @json(__('Saved on this device. It will sync when you are back online.')),
@@ -138,6 +138,7 @@
         },
     };
 </script>
+<script src="{{ asset('js/quick-add-queue.js') }}" defer></script>
 <script src="{{ asset('js/quick-add.js') }}" defer></script>
 </body>
 </html>

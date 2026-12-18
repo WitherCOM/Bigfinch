@@ -69,6 +69,16 @@ class PwaTest extends TestCase
         $this->assertStringContainsString("'/quick-add'", file_get_contents(public_path('sw.js')));
     }
 
+    public function test_service_worker_syncs_the_offline_queue_in_the_background(): void
+    {
+        $this->assertFileExists(public_path('js/quick-add-queue.js'));
+
+        $worker = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString("importScripts('/js/quick-add-queue.js')", $worker);
+        $this->assertStringContainsString("addEventListener('sync'", $worker);
+        $this->assertStringContainsString("'/js/quick-add-queue.js'", explode('importScripts', $worker)[0]);
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get(route('quick-add'))->assertRedirect(route('filament.app.auth.login'));
@@ -91,6 +101,7 @@ class PwaTest extends TestCase
             ->get(route('quick-add'))
             ->assertSuccessful()
             ->assertSee(route('pwa.manifest'), false)
+            ->assertSee('js/quick-add-queue.js', false)
             ->assertSee('js/quick-add.js', false)
             ->assertSee(Currency::first()->iso_code)
             ->assertSee($own->name)

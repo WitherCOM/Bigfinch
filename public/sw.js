@@ -1,7 +1,11 @@
-const CACHE_NAME = 'bigfinch-pwa-v2';
+const CACHE_NAME = 'bigfinch-pwa-v3';
 const OFFLINE_URL = '/offline.html';
 const APP_PAGE = '/quick-add';
-const PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/js/quick-add.js'];
+const SYNC_TAG = 'quick-add-sync';
+const QUEUE_CONFIG = { storeUrl: '/quick-add', tokenUrl: '/quick-add/token' };
+const PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/js/quick-add.js', '/js/quick-add-queue.js'];
+
+importScripts('/js/quick-add-queue.js');
 const STATIC_PREFIXES = ['/build/', '/css/', '/js/', '/fonts/', '/icons/'];
 
 self.addEventListener('install', (event) => {
@@ -68,4 +72,22 @@ self.addEventListener('fetch', (event) => {
             )
         );
     }
+});
+
+// Background Sync: upload the queued transactions even when the page is closed. A failed run is retried by the browser.
+self.addEventListener('sync', (event) => {
+    if (event.tag !== SYNC_TAG) {
+        return;
+    }
+
+    event.waitUntil(
+        self.QuickAddQueue.sync(QUEUE_CONFIG).then(async (status) => {
+            const clients = await self.clients.matchAll({ type: 'window' });
+            clients.forEach((client) => client.postMessage({ type: 'quick-add-synced', status }));
+
+            if (status === 'failed') {
+                throw new Error('Quick add sync failed');
+            }
+        })
+    );
 });
