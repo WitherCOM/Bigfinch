@@ -1,5 +1,6 @@
 <?php
 
+use App\Jobs\NotifyExpiredIntegrations;
 use App\Jobs\RunFlagEngine;
 use App\Jobs\SyncCurrencies;
 use App\Jobs\SyncTransactions;
@@ -16,6 +17,8 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote')->hourly();
 
 Schedule::job(new SyncCurrencies)->dailyAt('6:00');
+
+Schedule::job(new NotifyExpiredIntegrations)->dailyAt('8:00');
 
 Schedule::call(function () {
     $batches = [];
