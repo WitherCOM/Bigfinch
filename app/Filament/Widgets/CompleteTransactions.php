@@ -7,6 +7,7 @@ use App\Filament\Actions\Transactions\MergeBulkAction;
 use App\Filament\Actions\Transactions\SplitAction;
 use App\Filament\Forms\Components\ContextTagsInput;
 use App\Filament\Forms\Components\ContextTextInput;
+use App\Filament\Forms\Components\TransactionDetailsRepeater;
 use App\Models\Category;
 use App\Models\Transaction;
 use Filament\Actions\Action;
@@ -81,6 +82,7 @@ class CompleteTransactions extends TableWidget
                         'description' => $record->description,
                         'merchant' => $record->merchant,
                         'tags' => $record->tags,
+                        'transaction_details' => $record->transaction_details,
                         'category_id' => $record->category_id,
                         'direction' => $record->direction,
                     ])
@@ -99,6 +101,7 @@ class CompleteTransactions extends TableWidget
                         TextInput::make('description'),
                         ContextTextInput::make('merchant'),
                         ContextTagsInput::make('tags'),
+                        TransactionDetailsRepeater::make('transaction_details'),
                     ])
                     ->action(fn (Transaction $record, array $data) => $record->update($data)),
                 DeleteAction::make()

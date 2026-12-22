@@ -45,6 +45,14 @@
         .queue-item small { display: block; color: var(--muted); }
         .queue-item small.error { color: var(--danger); }
         .queue-item button { width: auto; padding: .25rem .75rem; min-height: 2rem; }
+        .scan { margin-bottom: 1rem; }
+        .file-button { display: flex; align-items: center; justify-content: center; margin: 0; min-height: 2.75rem; border: 1px solid var(--border); border-radius: .5rem; color: var(--text); cursor: pointer; text-align: center; }
+        .scan summary { cursor: pointer; color: var(--muted); font-size: .85rem; margin-top: .75rem; }
+        .scan label.check { display: inline-flex; align-items: center; gap: .35rem; margin: .5rem 1rem 0 0; }
+        .scan input[type=checkbox] { width: auto; min-height: 0; }
+        .scan pre { white-space: pre-wrap; font-size: .75rem; color: var(--muted); }
+        .detail-row { display: grid; grid-template-columns: 1fr 7rem auto; gap: .5rem; margin-bottom: .5rem; }
+        .detail-row button { width: auto; padding: .25rem .75rem; }
         .empty { color: var(--muted); margin: 0; }
         a { color: var(--muted); }
     </style>
@@ -55,6 +63,30 @@
         <h1>{{ __('New transaction') }}</h1>
         <span id="connection" class="pill">{{ __('Online') }}</span>
     </header>
+
+    @if (count($ocrLanguages) > 0)
+        <section id="scan" class="card scan">
+            <div class="row">
+                <label class="file-button" for="scan-camera">{{ __('Scan with camera') }}</label>
+                <label class="file-button" for="scan-file">{{ __('Scan from image') }}</label>
+            </div>
+            <input id="scan-camera" type="file" accept="image/*" capture="environment" hidden>
+            <input id="scan-file" type="file" accept="image/*" hidden>
+            <details>
+                <summary>{{ __('Recognised languages') }}</summary>
+                <div id="scan-languages">
+                    @foreach ($ocrLanguages as $language)
+                        <label class="check"><input type="checkbox" value="{{ $language['code'] }}"> {{ $language['label'] }}</label>
+                    @endforeach
+                </div>
+            </details>
+            <p id="scan-status" class="message" role="status"></p>
+            <details id="scan-text" hidden>
+                <summary>{{ __('Recognised text') }}</summary>
+                <pre></pre>
+            </details>
+        </section>
+    @endif
 
     <form id="transaction-form" autocomplete="off">
         <label for="description">{{ __('Description') }}</label>
@@ -104,6 +136,10 @@
         <label for="tags">{{ __('Tags') }} <span>({{ __('comma separated') }})</span></label>
         <input id="tags" name="tags" type="text">
 
+        <label>{{ __('Transaction details') }} <span>({{ __('optional') }})</span></label>
+        <div id="details"></div>
+        <button id="add-detail" type="button" class="secondary">{{ __('Add detail') }}</button>
+
         <button type="submit" class="primary">{{ __('Save') }}</button>
         <p id="message" class="message" role="status"></p>
     </form>
@@ -124,8 +160,13 @@
         tokenUrl: @json(route('quick-add.token')),
         pageUrl: @json(route('quick-add', absolute: false)),
         loginUrl: @json(route('filament.app.auth.login')),
+        ocr: {
+            basePath: @json(asset('js/vendor/tesseract')),
+            languages: @json($ocrLanguages),
+            defaultLanguages: ['hun', 'eng'],
+        },
         serviceWorkerUrl: @json(asset('sw.js')),
-        cacheName: 'bigfinch-pwa-v3',
+        cacheName: 'bigfinch-pwa-v4',
         text: {
             saved: @json(__('Saved. It will sync automatically.')),
             savedOffline: @json(__('Saved on this device. It will sync when you are back online.')),
@@ -135,10 +176,23 @@
             loginRequired: @json(__('Your session expired. Log in again to sync.')),
             remove: @json(__('Remove')),
             pending: @json(__('Pending')),
+            ocrLoading: @json(__('Loading text recognition…')),
+            ocrReading: @json(__('Reading the image…')),
+            ocrFilled: @json(__('Fields filled from the image. Please check them before saving.')),
+            ocrNothing: @json(__('Could not find anything to fill in. Try a sharper, well lit photo.')),
+            ocrFailed: @json(__('Text recognition failed. Check your connection and try again.')),
+            ocrNoLanguage: @json(__('Select at least one language.')),
+            detailName: @json(__('Name')),
+            detailValue: @json(__('Value')),
+            detailsIncomplete: @json(__('Every detail needs a name and a value.')),
+            detailsTooHigh: @json(__('The transaction details cannot exceed the transaction value.')),
         },
     };
 </script>
 <script src="{{ asset('js/quick-add-queue.js') }}" defer></script>
 <script src="{{ asset('js/quick-add.js') }}" defer></script>
+<script src="{{ asset('js/vendor/tesseract/tesseract.min.js') }}" defer></script>
+<script src="{{ asset('js/quick-add-receipt-parser.js') }}" defer></script>
+<script src="{{ asset('js/quick-add-ocr.js') }}" defer></script>
 </body>
 </html>

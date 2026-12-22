@@ -10,6 +10,8 @@
     const queueCountEl = document.getElementById('queue-count');
     const syncNowButton = document.getElementById('sync-now');
     const connectionEl = document.getElementById('connection');
+    const detailsEl = document.getElementById('details');
+    const addDetailButton = document.getElementById('add-detail');
 
     let syncing = false;
 
@@ -32,7 +34,46 @@
         return local.toISOString().slice(0, 16);
     };
 
+    const addDetailRow = () => {
+        const row = document.createElement('div');
+        row.className = 'detail-row';
+
+        const name = document.createElement('input');
+        name.type = 'text';
+        name.maxLength = 255;
+        name.placeholder = config.text.detailName;
+        name.className = 'detail-name';
+
+        const value = document.createElement('input');
+        value.type = 'number';
+        value.inputMode = 'decimal';
+        value.step = 'any';
+        value.min = '0';
+        value.placeholder = config.text.detailValue;
+        value.className = 'detail-value';
+
+        const remove = document.createElement('button');
+        remove.type = 'button';
+        remove.className = 'secondary';
+        remove.textContent = '×';
+        remove.setAttribute('aria-label', config.text.remove);
+        remove.addEventListener('click', () => row.remove());
+
+        row.append(name, value, remove);
+        detailsEl.append(row);
+        name.focus();
+    };
+
+    /** Rows with both fields empty are ignored; half filled rows are kept so the server/browser can flag them. */
+    const collectDetails = () => [...detailsEl.querySelectorAll('.detail-row')]
+        .map((row) => ({
+            name: row.querySelector('.detail-name').value.trim(),
+            value: row.querySelector('.detail-value').value,
+        }))
+        .filter((detail) => detail.name !== '' || detail.value !== '');
+
     const resetForm = () => {
+        detailsEl.replaceChildren();
         form.elements.description.value = '';
         form.elements.value.value = '';
         form.elements.merchant.value = '';
@@ -121,10 +162,64 @@
         }
     };
 
+    /** Applies fields guessed by the receipt scan (see quick-add-ocr.js); only fields that were found are touched. */
+    document.addEventListener('quick-add:prefill', (event) => {
+        const fields = event.detail;
+        const setValue = (name, value) => {
+            form.elements[name].value = value;
+            form.elements[name].dispatchEvent(new Event('input', { bubbles: true }));
+        };
+
+        if (fields.merchant) {
+            setValue('merchant', fields.merchant);
+            setValue('description', fields.merchant);
+        }
+
+        if (fields.value !== null) {
+            setValue('value', String(fields.value));
+        }
+
+        const currency = [...form.elements.currency_id.options].find((option) => option.textContent.trim() === fields.currency);
+
+        if (currency) {
+            setValue('currency_id', currency.value);
+        }
+
+        if (fields.categoryId) {
+            setValue('category_id', fields.categoryId);
+        }
+
+        if (fields.date) {
+            const time = fields.time || localDateTimeValue().slice(11);
+            setValue('date', `${fields.date}T${time}`);
+        }
+
+        if (fields.items.length) {
+            detailsEl.replaceChildren();
+            fields.items.forEach((item) => {
+                addDetailRow();
+                const row = detailsEl.lastElementChild;
+                row.querySelector('.detail-name').value = item.name;
+                row.querySelector('.detail-value').value = String(item.value);
+            });
+        }
+    });
+
     form.addEventListener('submit', async (event) => {
         event.preventDefault();
 
         const tags = form.elements.tags.value.split(',').map((tag) => tag.trim()).filter(Boolean);
+        const details = collectDetails();
+        const detailsTotal = Math.round(details.reduce((sum, detail) => sum + Number(detail.value || 0), 0) * 100) / 100;
+
+        if (details.some((detail) => detail.name === '' || detail.value === '')) {
+            return setMessage(config.text.detailsIncomplete, true);
+        }
+
+        if (detailsTotal > Math.round(Number(form.elements.value.value) * 100) / 100) {
+            return setMessage(config.text.detailsTooHigh, true);
+        }
+
         const payload = {
             common_id: crypto.randomUUID(),
             description: form.elements.description.value.trim(),
@@ -135,6 +230,7 @@
             date: new Date(form.elements.date.value).toISOString(),
             merchant: form.elements.merchant.value.trim() || null,
             tags,
+            transaction_details: details.length ? details : null,
         };
 
         await putItem({ common_id: payload.common_id, payload, created_at: Date.now(), error: null });
@@ -144,6 +240,8 @@
         registerBackgroundSync();
         sync();
     });
+
+    addDetailButton.addEventListener('click', addDetailRow);
 
     syncNowButton.addEventListener('click', async () => {
         const items = await allItems();

@@ -8,6 +8,7 @@ use App\Models\Transaction;
 use App\Models\User;
 use Database\Seeders\CurrencySeeder;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\File;
 use Illuminate\Support\Str;
 use Spatie\Permission\Models\Permission;
 use Tests\TestCase;
@@ -79,6 +80,25 @@ class PwaTest extends TestCase
         $this->assertStringContainsString("'/js/quick-add-queue.js'", explode('importScripts', $worker)[0]);
     }
 
+    public function test_ocr_engine_is_installed_by_npm_and_not_committed(): void
+    {
+        $package = json_decode(file_get_contents(base_path('package.json')), true);
+
+        $this->assertStringContainsString('copy-ocr-assets.mjs', $package['scripts']['postinstall']);
+        foreach (['tesseract.js', '@tesseract.js-data/hun', '@tesseract.js-data/eng'] as $dependency) {
+            $this->assertArrayHasKey($dependency, $package['devDependencies']);
+        }
+        $this->assertFileExists(resource_path('js/copy-ocr-assets.mjs'));
+        $this->assertStringContainsString('/public/js/vendor/tesseract', file_get_contents(base_path('.gitignore')));
+
+        $this->assertFileExists(public_path('js/quick-add-ocr.js'));
+        $this->assertFileExists(public_path('js/quick-add-receipt-parser.js'));
+
+        $worker = file_get_contents(public_path('sw.js'));
+        $this->assertStringContainsString('/js/quick-add-ocr.js', $worker);
+        $this->assertStringContainsString('/js/vendor/', $worker);
+    }
+
     public function test_guest_is_redirected_to_login(): void
     {
         $this->get(route('quick-add'))->assertRedirect(route('filament.app.auth.login'));
@@ -110,6 +130,32 @@ class PwaTest extends TestCase
             ->assertDontSee('livewire', false);
     }
 
+    public function test_page_offers_receipt_scanning_with_the_available_languages(): void
+    {
+        $created = [];
+        foreach (['eng', 'hun'] as $code) {
+            $path = public_path("js/vendor/tesseract/lang/{$code}.traineddata.gz");
+            if (! file_exists($path)) {
+                File::ensureDirectoryExists(dirname($path));
+                File::put($path, '');
+                $created[] = $path;
+            }
+        }
+        $this->beforeApplicationDestroyed(fn () => File::delete($created));
+
+        $this->actingAs($this->userWithCreatePermission())
+            ->get(route('quick-add'))
+            ->assertSuccessful()
+            ->assertSee('id="scan-camera"', false)
+            ->assertSee('capture="environment"', false)
+            ->assertSee('id="scan-file"', false)
+            ->assertSee('value="hun"', false)
+            ->assertSee('value="eng"', false)
+            ->assertSee('js/quick-add-ocr.js', false)
+            ->assertSee('js/vendor/tesseract/tesseract.min.js', false)
+            ->assertSee("defaultLanguages: ['hun', 'eng']", false);
+    }
+
     public function test_transaction_can_be_stored(): void
     {
         $user = $this->userWithCreatePermission();
@@ -124,6 +170,40 @@ class PwaTest extends TestCase
         $this->assertSame($user->id, $transaction->user_id);
         $this->assertSame('Coffee', $transaction->description);
         $this->assertSame(['food', 'morning'], $transaction->tags);
+    }
+
+    public function test_transaction_with_details_can_be_stored(): void
+    {
+        $user = $this->userWithCreatePermission();
+        $payload = $this->payload(['value' => '10', 'transaction_details' => [
+            ['name' => 'Coffee', 'value' => '3.5'],
+            ['name' => 'Cake', 'value' => '6.5'],
+        ]]);
+
+        $this->actingAs($user)->postJson(route('quick-add.store'), $payload)->assertCreated();
+
+        $details = Transaction::where('common_id', $payload['common_id'])->first()->transaction_details;
+        $this->assertSame(['Coffee', 'Cake'], array_column($details, 'name'));
+    }
+
+    public function test_details_exceeding_the_value_or_incomplete_are_rejected(): void
+    {
+        $user = $this->userWithCreatePermission();
+
+        $this->actingAs($user)
+            ->postJson(route('quick-add.store'), $this->payload(['value' => '10', 'transaction_details' => [
+                ['name' => 'A', 'value' => '6'],
+                ['name' => 'B', 'value' => '5'],
+            ]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['transaction_details']);
+
+        $this->actingAs($user)
+            ->postJson(route('quick-add.store'), $this->payload(['transaction_details' => [['name' => '', 'value' => '-1']]]))
+            ->assertUnprocessable()
+            ->assertJsonValidationErrors(['transaction_details.0.name', 'transaction_details.0.value']);
+
+        $this->assertDatabaseCount('transactions', 0);
     }
 
     public function test_retrying_the_same_queued_transaction_does_not_duplicate_it(): void

@@ -1,9 +1,9 @@
-const CACHE_NAME = 'bigfinch-pwa-v3';
+const CACHE_NAME = 'bigfinch-pwa-v4';
 const OFFLINE_URL = '/offline.html';
 const APP_PAGE = '/quick-add';
 const SYNC_TAG = 'quick-add-sync';
 const QUEUE_CONFIG = { storeUrl: '/quick-add', tokenUrl: '/quick-add/token' };
-const PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/js/quick-add.js', '/js/quick-add-queue.js'];
+const PRECACHE_URLS = [OFFLINE_URL, '/icons/icon-192.png', '/icons/icon-512.png', '/js/quick-add.js', '/js/quick-add-queue.js', '/js/quick-add-receipt-parser.js', '/js/quick-add-ocr.js', '/js/vendor/tesseract/tesseract.min.js', '/js/vendor/tesseract/worker.min.js'];
 
 importScripts('/js/quick-add-queue.js');
 const STATIC_PREFIXES = ['/build/', '/css/', '/js/', '/fonts/', '/icons/'];
@@ -50,6 +50,23 @@ self.addEventListener('fetch', (event) => {
 
         // Everything else is authenticated and dynamic: network only, with an offline fallback.
         event.respondWith(fetch(request).catch(() => caches.match(OFFLINE_URL)));
+
+        return;
+    }
+
+    // Large, versioned OCR engine and language files: cache first, only hit the network once.
+    if (url.pathname.startsWith('/js/vendor/')) {
+        event.respondWith(
+            caches.open(CACHE_NAME).then((cache) =>
+                cache.match(request).then((cached) => cached || fetch(request).then((response) => {
+                    if (response.ok) {
+                        cache.put(request, response.clone());
+                    }
+
+                    return response;
+                }))
+            )
+        );
 
         return;
     }

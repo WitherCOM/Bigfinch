@@ -31,6 +31,7 @@ class Transaction extends Model
         'currency_id',
         'category_id',
         'tags',
+        'transaction_details',
         'deleted_at',
     ];
 
@@ -70,6 +71,20 @@ class Transaction extends Model
             ->onlyTrashed()
             ->whereNotNull('transactions.merge_id')
             ->with(['currency', 'integration']);
+    }
+
+    /**
+     * Optional list of name/value pairs in the currency of the transaction.
+     * An empty list is stored as null.
+     *
+     * @return Attribute<array<int, array{name: string, value: float|int|string}>|null, array<int, array{name: string, value: float|int|string}>|null>
+     */
+    public function transactionDetails(): Attribute
+    {
+        return Attribute::make(
+            get: fn (?string $value): ?array => is_null($value) ? null : json_decode($value, true),
+            set: fn (?array $value): ?string => blank($value) ? null : json_encode(array_values($value)),
+        );
     }
 
     public function formattedValue(): Attribute
