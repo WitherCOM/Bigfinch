@@ -13,6 +13,24 @@ use Illuminate\View\View;
 
 class QuickTransactionController extends Controller
 {
+    /**
+     * Language codes of the OCR training data found on disk. Dropping another
+     * `<code>.traineddata.gz` file into the folder makes it selectable.
+     *
+     * @return array<int, array{code: string, label: string}>
+     */
+    private function ocrLanguages(): array
+    {
+        $labels = ['eng' => 'English', 'hun' => 'Magyar', 'deu' => 'Deutsch', 'fra' => 'Français', 'spa' => 'Español', 'ita' => 'Italiano'];
+
+        return collect(glob(public_path('js/vendor/tesseract/lang/*.traineddata.gz')) ?: [])
+            ->map(fn (string $path) => basename($path, '.traineddata.gz'))
+            ->sort()
+            ->map(fn (string $code) => ['code' => $code, 'label' => $labels[$code] ?? $code])
+            ->values()
+            ->all();
+    }
+
     public function show(): View
     {
         Gate::authorize('create', Transaction::class);
@@ -30,6 +48,7 @@ class QuickTransactionController extends Controller
                 'label' => __($direction->getLabel()),
             ]),
             'defaultCurrencyId' => $user->default_currency_id,
+            'ocrLanguages' => $this->ocrLanguages(),
         ]);
     }
 

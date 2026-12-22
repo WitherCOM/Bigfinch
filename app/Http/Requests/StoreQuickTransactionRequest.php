@@ -4,6 +4,7 @@ namespace App\Http\Requests;
 
 use App\Enums\Direction;
 use App\Models\Transaction;
+use App\Rules\TransactionDetailsWithinValueRule;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -34,6 +35,9 @@ class StoreQuickTransactionRequest extends FormRequest
             'merchant' => ['nullable', 'string', 'max:255'],
             'tags' => ['nullable', 'array'],
             'tags.*' => ['string', 'max:50'],
+            'transaction_details' => ['nullable', 'array', new TransactionDetailsWithinValueRule($this->input('value'))],
+            'transaction_details.*.name' => ['required', 'string', 'max:255'],
+            'transaction_details.*.value' => ['required', 'numeric', 'min:0'],
         ];
     }
 }

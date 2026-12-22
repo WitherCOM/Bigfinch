@@ -13,6 +13,7 @@ use App\Filament\Actions\Transactions\SplitAction;
 use App\Filament\Forms\Components\ContextTagsInput;
 use App\Filament\Forms\Components\ContextTextInput;
 use App\Filament\Forms\Components\PrettyJsonField;
+use App\Filament\Forms\Components\TransactionDetailsRepeater;
 use App\Filament\Resources\Transactions\Pages\CreateTransaction;
 use App\Filament\Resources\Transactions\Pages\EditTransaction;
 use App\Filament\Resources\Transactions\Pages\ListTransactions;
@@ -89,6 +90,7 @@ class TransactionResource extends Resource
                     ->searchable(),
                 ContextTagsInput::make('tags'),
                 ContextTextInput::make('merchant'),
+                TransactionDetailsRepeater::make('transaction_details'),
                 PrettyJsonField::make('open_banking_transaction'),
             ]);
     }

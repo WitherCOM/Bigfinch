@@ -38,4 +38,34 @@ class CompleteTransactionsWidgetTest extends TestCase
                 'description' => $transaction->description,
             ]);
     }
+
+    public function test_book_transaction_can_set_transaction_details(): void
+    {
+        (new CurrencySeeder)->run();
+        $user = User::factory()->create();
+        $category = Category::factory()->create();
+        $transaction = Transaction::factory()->create([
+            'user_id' => $user->id,
+            'category_id' => null,
+            'direction' => Direction::EXPENSE->value,
+            'date' => now(),
+            'transaction_details' => [['name' => 'Milk', 'value' => 120]],
+        ]);
+        $this->actingAs($user);
+        Livewire::actingAs($user);
+
+        Livewire::test(CompleteTransactions::class)
+            ->mountTableAction('book_transaction', $transaction)
+            ->assertTableActionDataSet(fn (array $state) => array_values($state['transaction_details'])[0]['name'] === 'Milk')
+            ->setTableActionData([
+                'category_id' => $category->id,
+                'transaction_details' => [['name' => 'Bread', 'value' => 80]],
+            ])
+            ->callMountedTableAction()
+            ->assertHasNoTableActionErrors();
+
+        $transaction->refresh();
+        $this->assertSame($category->id, $transaction->category_id);
+        $this->assertSame('Bread', $transaction->transaction_details[0]['name']);
+    }
 }
